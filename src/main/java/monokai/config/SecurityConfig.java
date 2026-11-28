@@ -17,12 +17,19 @@ import org.springframework.security.config.annotation.web.configurers.CsrfConfig
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
+import monokai.repository.TokenRevogadoRepository;
 import tools.jackson.databind.ObjectMapper;
 
 @Configuration
@@ -33,21 +40,31 @@ public class SecurityConfig {
   private String jwtSecret;
 
   @Bean
-  public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+  public SecurityFilterChain filterChain(HttpSecurity http, JwtDecoder jwtDecoder) throws Exception {
     http.csrf(CsrfConfigurer::disable) // não precisa de CSRF com Bearer token (stateless)
         .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(auth -> auth.requestMatchers(EndpointRequest.to("health")).permitAll()
             .requestMatchers("/auth/login", "/auth/register").permitAll().anyRequest().authenticated())
         .oauth2ResourceServer(oauth2 -> oauth2.jwt(
-            jwt -> jwt.decoder(jwtDecoder()).jwtAuthenticationConverter(jwtAuthenticationConverter())));
+            jwt -> jwt.decoder(jwtDecoder).jwtAuthenticationConverter(jwtAuthenticationConverter())));
 
     return http.build();
   }
 
   @Bean
-  public JwtDecoder jwtDecoder() {
+  public JwtDecoder jwtDecoder(TokenRevogadoRepository tokenRevogadoRepository) {
     SecretKeySpec secretKey = new SecretKeySpec(jwtSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
-    return NimbusJwtDecoder.withSecretKey(secretKey).build();
+    NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(secretKey).build();
+
+    // Além das validações padrão (expiração), rejeita tokens sem jti ou revogados no logout
+    OAuth2TokenValidator<Jwt> naoRevogado = jwt -> {
+      if (jwt.getId() == null || tokenRevogadoRepository.estaRevogado(jwt.getId())) {
+        return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Token revogado", null));
+      }
+      return OAuth2TokenValidatorResult.success();
+    };
+    decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefault(), naoRevogado));
+    return decoder;
   }
 
   @Bean

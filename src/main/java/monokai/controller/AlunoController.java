@@ -3,6 +3,7 @@ package monokai.controller;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -30,27 +31,19 @@ public class AlunoController {
 	private final AlunoService alunoService;
 
 	@GetMapping
+	@PreAuthorize("hasAnyRole('PROFESSOR','ALUNO')")
 	public ResponseEntity<List<Aluno>> findAll(@RequestParam(required = false) Situacao situacao) {
 		return ResponseEntity.ok(alunoService.findAll(situacao));
 	}
 
 	@GetMapping("/{id}")
+	@PreAuthorize("hasAnyRole('PROFESSOR','ALUNO')")
 	public ResponseEntity<Aluno> findById(@PathVariable Long id) {
 		return ResponseEntity.ok(alunoService.findById(id));
 	}
 
-	// @PostMapping
-	// public ResponseEntity<Aluno> create(@RequestBody Aluno aluno) {
-	// if (aluno.getId() == null) {
-	// throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "O id do aluno deve
-	// vir do sistema de usuários");
-	// }
-	// aluno.calcularImc();
-	// return
-	// ResponseEntity.status(HttpStatus.CREATED).body(alunoService.save(aluno));
-	// }
-
 	@PutMapping("/{id}")
+	@PreAuthorize("hasAnyRole('PROFESSOR','ALUNO')")
 	public ResponseEntity<Aluno> update(@PathVariable Long id, @RequestBody Aluno aluno) {
 		if (alunoRepository.findById(id).isEmpty()) {
 			return ResponseEntity.notFound().build();
@@ -59,13 +52,4 @@ public class AlunoController {
 		aluno.calcularImc();
 		return ResponseEntity.ok(alunoService.save(aluno));
 	}
-
-	// @DeleteMapping("/{id}")
-	// public ResponseEntity<Void> delete(@PathVariable Long id) {
-	// if (alunoRepository.findById(id).isEmpty()) {
-	// return ResponseEntity.notFound().build();
-	// }
-	// alunoRepository.deleteById(id);
-	// return ResponseEntity.noContent().build();
-	// }
 }
