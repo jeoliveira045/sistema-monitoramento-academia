@@ -41,25 +41,27 @@ public class TreinoRepository {
 			KeyHolder keyHolder = new GeneratedKeyHolder();
 			jdbcClient
 					.sql("""
-							INSERT INTO treino (data_criacao, data_alteracao, aluno_id, treino_periodo, tipo, treino_mes_vigente)
-							VALUES (:agora, :agora, :alunoId, :treinoPeriodo, :tipo, :treinoMesVigente)
+							INSERT INTO treino (data_criacao, data_alteracao, aluno_id, treino_periodo, tipo, treino_mes_vigente, concluido)
+							VALUES (:agora, :agora, :alunoId, :treinoPeriodo, :tipo, :treinoMesVigente, :concluido)
 							""")
 					.param("agora", agora).param("alunoId", alunoId)
 					.param("treinoPeriodo", treino.getTreinoPeriodo() == null ? null : treino.getTreinoPeriodo().name())
 					.param("tipo", treino.getTipo() == null ? null : treino.getTipo().name())
-					.param("treinoMesVigente", treino.getTreinoMesVigente()).update(keyHolder, "id");
+					.param("treinoMesVigente", treino.getTreinoMesVigente())
+					.param("concluido", treino.isConcluido()).update(keyHolder, "id");
 			treino.setId(keyHolder.getKeyAs(Long.class));
 			treino.setDataCriacao(agora);
 		} else {
 			jdbcClient.sql("""
 					UPDATE treino
 						SET data_alteracao = :agora, aluno_id = :alunoId, treino_periodo = :treinoPeriodo,
-						tipo = :tipo, treino_mes_vigente = :treinoMesVigente
+						tipo = :tipo, treino_mes_vigente = :treinoMesVigente, concluido = :concluido
 					WHERE id = :id
 					""").param("id", treino.getId()).param("agora", agora).param("alunoId", alunoId)
 					.param("treinoPeriodo", treino.getTreinoPeriodo() == null ? null : treino.getTreinoPeriodo().name())
 					.param("tipo", treino.getTipo() == null ? null : treino.getTipo().name())
-					.param("treinoMesVigente", treino.getTreinoMesVigente()).update();
+					.param("treinoMesVigente", treino.getTreinoMesVigente())
+					.param("concluido", treino.isConcluido()).update();
 		}
 		treino.setDataAlteracao(agora);
 		return treino;
@@ -79,6 +81,7 @@ public class TreinoRepository {
 		String tipo = rs.getString("tipo");
 		treino.setTipo(tipo == null ? null : TreinoTipo.valueOf(tipo));
 		treino.setTreinoMesVigente(rs.getString("treino_mes_vigente"));
+		treino.setConcluido(rs.getBoolean("concluido"));
 		return treino;
 	}
 }

@@ -19,6 +19,7 @@ public class Treino {
 	private TreinoPeriodoTipo treinoPeriodo;
 	private TreinoTipo tipo;
 	private String treinoMesVigente;
+	private boolean concluido;
 
 	private List<ItemExercicio> itens = new ArrayList<>();
 
