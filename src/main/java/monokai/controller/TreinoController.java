@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,6 +31,7 @@ import monokai.repository.TreinoRepository;
 @RestController
 @RequestMapping("/alunos/{alunoId}/treinos")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ADMIN','PROFESSOR','SERVICE')")
 public class TreinoController {
 
 	private final AlunoRepository alunoRepository;
@@ -65,13 +67,11 @@ public class TreinoController {
 	@PutMapping("/{id}")
 	public ResponseEntity<Treino> update(@PathVariable Long alunoId, @PathVariable Long id,
 			@RequestBody Treino treino) {
-		return buscarTreinoDoAluno(alunoId, id)
-				.map(existente -> {
-					treino.setId(id);
-					treino.setDataCriacao(existente.getDataCriacao());
-					return ResponseEntity.ok(carregarItens(treinoRepository.save(alunoId, treino)));
-				})
-				.orElse(ResponseEntity.notFound().build());
+		return buscarTreinoDoAluno(alunoId, id).map(existente -> {
+			treino.setId(id);
+			treino.setDataCriacao(existente.getDataCriacao());
+			return ResponseEntity.ok(carregarItens(treinoRepository.save(alunoId, treino)));
+		}).orElse(ResponseEntity.notFound().build());
 	}
 
 	@DeleteMapping("/{id}")
@@ -90,9 +90,7 @@ public class TreinoController {
 	}
 
 	private Optional<Treino> buscarTreinoDoAluno(Long alunoId, Long id) {
-		return treinoRepository.findByAlunoId(alunoId).stream()
-				.filter(treino -> treino.getId().equals(id))
-				.findFirst();
+		return treinoRepository.findByAlunoId(alunoId).stream().filter(treino -> treino.getId().equals(id)).findFirst();
 	}
 
 	private Treino carregarItens(Treino treino) {

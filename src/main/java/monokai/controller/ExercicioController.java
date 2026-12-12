@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import feign.Response;
 import lombok.RequiredArgsConstructor;
 import monokai.domain.Exercicio;
 import monokai.repository.ExercicioRepository;
@@ -21,6 +23,7 @@ import monokai.repository.ExercicioRepository;
 @RestController
 @RequestMapping("/exercicios")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('PROFESSOR','SERVICE','ADMIN')")
 public class ExercicioController {
 
 	private final ExercicioRepository exercicioRepository;
@@ -46,21 +49,15 @@ public class ExercicioController {
 
 	@PutMapping("/{id}")
 	public ResponseEntity<Exercicio> update(@PathVariable Long id, @RequestBody Exercicio exercicio) {
-		return exercicioRepository.findById(id)
-				.map(existente -> {
-					exercicio.setId(id);
-					exercicio.setDataCriacao(existente.getDataCriacao());
-					return ResponseEntity.ok(exercicioRepository.save(exercicio));
-				})
-				.orElse(ResponseEntity.notFound().build());
+		return exercicioRepository.findById(id).map(existente -> {
+			exercicio.setId(id);
+			exercicio.setDataCriacao(existente.getDataCriacao());
+			return ResponseEntity.ok(exercicioRepository.save(exercicio));
+		}).orElse(ResponseEntity.notFound().build());
 	}
 
 	@DeleteMapping("/{id}")
-	public ResponseEntity<Void> delete(@PathVariable Long id) {
-		if (exercicioRepository.findById(id).isEmpty()) {
-			return ResponseEntity.notFound().build();
-		}
-		exercicioRepository.deleteById(id);
-		return ResponseEntity.noContent().build();
+	public ResponseEntity<String> delete(@PathVariable Long id) {
+		return ResponseEntity.ok("Não Implementado");
 	}
 }

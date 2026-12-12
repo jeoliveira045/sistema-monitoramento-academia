@@ -31,19 +31,19 @@ public class AlunoController {
 	private final AlunoService alunoService;
 
 	@GetMapping
-	@PreAuthorize("hasAnyRole('PROFESSOR','ALUNO')")
+	@PreAuthorize("hasAnyRole('ADMIN','PROFESSOR','ALUNO')")
 	public ResponseEntity<List<Aluno>> findAll(@RequestParam(required = false) Situacao situacao) {
 		return ResponseEntity.ok(alunoService.findAll(situacao));
 	}
 
 	@GetMapping("/{id}")
-	@PreAuthorize("hasAnyRole('PROFESSOR','ALUNO')")
+	@PreAuthorize("hasAnyRole('ADMIN','PROFESSOR','ALUNO')")
 	public ResponseEntity<Aluno> findById(@PathVariable Long id) {
 		return ResponseEntity.ok(alunoService.findById(id));
 	}
 
 	@PutMapping("/{id}")
-	@PreAuthorize("hasAnyRole('PROFESSOR','ALUNO')")
+	@PreAuthorize("hasAnyRole('ADMIN','PROFESSOR','ALUNO')")
 	public ResponseEntity<Aluno> update(@PathVariable Long id, @RequestBody Aluno aluno) {
 		if (alunoRepository.findById(id).isEmpty()) {
 			return ResponseEntity.notFound().build();
